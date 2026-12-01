@@ -1,0 +1,325 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -----------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'vickrynovelliani1999@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list &&
+        val.size() <= maxItems &&
+        (val.size() == 0 || (val[0] is string && val[0].size() <= 1000));
+    }
+
+    function isValidVisibility(val) {
+      return val in ['public', 'draft'];
+    }
+
+    // -----------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // -----------------------------------------------------------------------
+    function isValidAdminUser(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'createdBy']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'createdBy']) &&
+        isValidId(data.uid) &&
+        data.uid == adminId &&
+        isValidString(data.email, 3, 150) &&
+        isValidString(data.displayName, 1, 120) &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp &&
+        data.createdBy == request.auth.uid;
+    }
+
+    function isValidSchoolProfile(data) {
+      return data.keys().hasAll([
+          'nama', 'npsn', 'lokasiKicker', 'judulHero', 'deskripsiHero',
+          'fotoSekolah', 'keteranganFotoSekolah', 'tahunPelajaranHero',
+          'alamatSingkat', 'alamatLengkap', 'jamLayananSingkat', 'jamLayananLengkap',
+          'whatsappTampil', 'whatsappInternasional', 'email',
+          'kepsekNama', 'kepsekJabatan', 'kepsekFoto', 'kepsekKutipan', 'kepsekSambutan',
+          'visi', 'misi', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'nama', 'npsn', 'lokasiKicker', 'judulHero', 'deskripsiHero',
+          'fotoSekolah', 'keteranganFotoSekolah', 'tahunPelajaranHero',
+          'alamatSingkat', 'alamatLengkap', 'jamLayananSingkat', 'jamLayananLengkap',
+          'whatsappTampil', 'whatsappInternasional', 'email',
+          'kepsekNama', 'kepsekJabatan', 'kepsekFoto', 'kepsekKutipan', 'kepsekSambutan',
+          'visi', 'misi', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidString(data.nama, 1, 120) &&
+        isValidString(data.npsn, 1, 30) &&
+        isValidString(data.lokasiKicker, 1, 200) &&
+        isValidString(data.judulHero, 1, 250) &&
+        isValidString(data.deskripsiHero, 1, 1000) &&
+        isValidString(data.fotoSekolah, 0, 1000) &&
+        isValidString(data.keteranganFotoSekolah, 0, 250) &&
+        isValidString(data.tahunPelajaranHero, 1, 100) &&
+        isValidString(data.alamatSingkat, 1, 250) &&
+        isValidString(data.alamatLengkap, 1, 500) &&
+        isValidString(data.jamLayananSingkat, 1, 200) &&
+        isValidString(data.jamLayananLengkap, 1, 250) &&
+        isValidString(data.whatsappTampil, 1, 50) &&
+        isValidString(data.whatsappInternasional, 1, 50) &&
+        isValidString(data.email, 1, 150) &&
+        isValidString(data.kepsekNama, 1, 150) &&
+        isValidString(data.kepsekJabatan, 1, 150) &&
+        isValidString(data.kepsekFoto, 0, 1000) &&
+        isValidString(data.kepsekKutipan, 0, 600) &&
+        isValidStringList(data.kepsekSambutan, 20) &&
+        isValidString(data.visi, 1, 1000) &&
+        isValidStringList(data.misi, 20) &&
+        data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidSchoolStat(data) {
+      return data.keys().hasAll(['angka', 'label', 'keterangan', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['angka', 'label', 'keterangan', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        isValidString(data.angka, 1, 30) &&
+        isValidString(data.label, 1, 100) &&
+        isValidString(data.keterangan, 0, 300) &&
+        data.order is number &&
+        isValidVisibility(data.visibility) &&
+        data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidTeacher(data) {
+      return data.keys().hasAll(['nama', 'jabatan', 'kategori', 'pendidikan', 'bio', 'foto', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['nama', 'jabatan', 'kategori', 'pendidikan', 'bio', 'foto', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        isValidString(data.nama, 1, 150) &&
+        isValidString(data.jabatan, 1, 150) &&
+        isValidString(data.kategori, 1, 60) &&
+        isValidString(data.pendidikan, 0, 100) &&
+        isValidString(data.bio, 0, 600) &&
+        isValidString(data.foto, 0, 1000) &&
+        data.order is number &&
+        isValidVisibility(data.visibility) &&
+        data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidShowcaseItem(data) {
+      return data.keys().hasAll(['jenis', 'nama', 'deskripsi', 'ikon', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['jenis', 'nama', 'deskripsi', 'ikon', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        data.jenis in ['fasilitas', 'ekskul'] &&
+        isValidString(data.nama, 1, 150) &&
+        isValidString(data.deskripsi, 1, 600) &&
+        isValidString(data.ikon, 1, 60) &&
+        data.order is number &&
+        isValidVisibility(data.visibility) &&
+        data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidNewsArticle(data) {
+      return data.keys().hasAll(['judul', 'kategori', 'tanggal', 'penulis', 'gambar', 'ringkasan', 'konten', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['judul', 'kategori', 'tanggal', 'penulis', 'gambar', 'ringkasan', 'konten', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        isValidString(data.judul, 1, 250) &&
+        isValidString(data.kategori, 1, 60) &&
+        isValidString(data.tanggal, 1, 60) &&
+        isValidString(data.penulis, 1, 120) &&
+        isValidString(data.gambar, 0, 1000) &&
+        isValidString(data.ringkasan, 1, 600) &&
+        isValidStringList(data.konten, 30) &&
+        data.order is number &&
+        isValidVisibility(data.visibility) &&
+        data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['judul', 'tanggal', 'prioritas', 'nomorSurat', 'ringkasan', 'lampiranUrl', 'lampiranLabel', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['judul', 'tanggal', 'prioritas', 'nomorSurat', 'ringkasan', 'lampiranUrl', 'lampiranLabel', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        isValidString(data.judul, 1, 250) &&
+        isValidString(data.tanggal, 1, 60) &&
+        data.prioritas in ['Penting', 'Biasa'] &&
+        isValidString(data.nomorSurat, 0, 100) &&
+        isValidString(data.ringkasan, 1, 1000) &&
+        isValidString(data.lampiranUrl, 0, 1000) &&
+        isValidString(data.lampiranLabel, 0, 150) &&
+        data.order is number &&
+        isValidVisibility(data.visibility) &&
+        data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAgendaItem(data) {
+      return data.keys().hasAll(['tanggal', 'bulan', 'namaKegiatan', 'waktu', 'tempat', 'keterangan', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['tanggal', 'bulan', 'namaKegiatan', 'waktu', 'tempat', 'keterangan', 'order', 'visibility', 'updatedAt', 'updatedBy']) &&
+        isValidString(data.tanggal, 1, 20) &&
+        isValidString(data.bulan, 1, 40) &&
+        isValidString(data.namaKegiatan, 1, 200) &&
+        isValidString(data.waktu, 1, 100) &&
+        isValidString(data.tempat, 1, 150) &&
+        isValidString(data.keterangan, 0, 600) &&
+        data.order is number &&
+        isValidVisibility(data.visibility) &&
+        data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidSpmbWave(wave) {
+      return wave is map &&
+        wave.keys().hasAll(['nama', 'jadwal', 'status', 'catatan']) &&
+        wave.keys().hasOnly(['nama', 'jadwal', 'status', 'catatan']) &&
+        isValidString(wave.nama, 1, 150) &&
+        isValidString(wave.jadwal, 1, 100) &&
+        isValidString(wave.status, 1, 60) &&
+        isValidString(wave.catatan, 0, 300);
+    }
+
+    function isValidSpmbConfig(data) {
+      return data.keys().hasAll(['tahunAjaran', 'status', 'ringkasan', 'googleFormUrl', 'gelombang', 'syaratBerkas', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['tahunAjaran', 'status', 'ringkasan', 'googleFormUrl', 'gelombang', 'syaratBerkas', 'updatedAt', 'updatedBy']) &&
+        isValidString(data.tahunAjaran, 1, 100) &&
+        data.status in ['Buka', 'Tutup'] &&
+        isValidString(data.ringkasan, 1, 1000) &&
+        isValidString(data.googleFormUrl, 0, 1000) &&
+        data.gelombang is list &&
+        data.gelombang.size() <= 10 &&
+        (data.gelombang.size() == 0 || isValidSpmbWave(data.gelombang[0])) &&
+        isValidStringList(data.syaratBerkas, 30) &&
+        data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    // -----------------------------------------------------------------------
+    // Collection Rules (Auth -> Static Validation -> Relational Check)
+    // -----------------------------------------------------------------------
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && (request.auth.uid == adminId || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isBootstrappedAdmin() && isValidId(adminId) && isValidAdminUser(incoming(), adminId) && incoming().createdAt == request.time;
+      allow update: if isBootstrappedAdmin() && isValidId(adminId) && isValidAdminUser(incoming(), adminId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role']);
+      allow delete: if isBootstrappedAdmin() && isValidId(adminId);
+    }
+
+    match /school_profile/{profileId} {
+      allow get: if isValidId(profileId) && profileId == 'main';
+      allow create: if isVerifiedUser() && isValidId(profileId) && profileId == 'main' && isValidSchoolProfile(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(profileId) && profileId == 'main' && isValidSchoolProfile(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nama', 'npsn', 'lokasiKicker', 'judulHero', 'deskripsiHero',
+          'fotoSekolah', 'keteranganFotoSekolah', 'tahunPelajaranHero',
+          'alamatSingkat', 'alamatLengkap', 'jamLayananSingkat', 'jamLayananLengkap',
+          'whatsappTampil', 'whatsappInternasional', 'email',
+          'kepsekNama', 'kepsekJabatan', 'kepsekFoto', 'kepsekKutipan', 'kepsekSambutan',
+          'visi', 'misi', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(profileId) && profileId == 'main' && isAdmin();
+    }
+
+    match /spmb_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'main';
+      allow create: if isVerifiedUser() && isValidId(configId) && configId == 'main' && isValidSpmbConfig(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(configId) && configId == 'main' && isValidSpmbConfig(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'tahunAjaran', 'status', 'ringkasan', 'googleFormUrl',
+          'gelombang', 'syaratBerkas', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(configId) && configId == 'main' && isAdmin();
+    }
+
+    match /school_stats/{statId} {
+      allow get: if isValidId(statId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isBootstrappedAdmin();
+      allow create: if isVerifiedUser() && isValidId(statId) && isValidSchoolStat(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(statId) && isValidSchoolStat(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['angka', 'label', 'keterangan', 'order', 'visibility', 'updatedAt', 'updatedBy']);
+      allow delete: if isVerifiedUser() && isValidId(statId) && isAdmin();
+    }
+
+    match /teachers/{teacherId} {
+      allow get: if isValidId(teacherId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isBootstrappedAdmin();
+      allow create: if isVerifiedUser() && isValidId(teacherId) && isValidTeacher(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(teacherId) && isValidTeacher(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'jabatan', 'kategori', 'pendidikan', 'bio', 'foto', 'order', 'visibility', 'updatedAt', 'updatedBy']);
+      allow delete: if isVerifiedUser() && isValidId(teacherId) && isAdmin();
+    }
+
+    match /showcase_items/{itemId} {
+      allow get: if isValidId(itemId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isBootstrappedAdmin();
+      allow create: if isVerifiedUser() && isValidId(itemId) && isValidShowcaseItem(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(itemId) && isValidShowcaseItem(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['jenis', 'nama', 'deskripsi', 'ikon', 'order', 'visibility', 'updatedAt', 'updatedBy']);
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isAdmin();
+    }
+
+    match /news/{newsId} {
+      allow get: if isValidId(newsId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isBootstrappedAdmin();
+      allow create: if isVerifiedUser() && isValidId(newsId) && isValidNewsArticle(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(newsId) && isValidNewsArticle(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['judul', 'kategori', 'tanggal', 'penulis', 'gambar', 'ringkasan', 'konten', 'order', 'visibility', 'updatedAt', 'updatedBy']);
+      allow delete: if isVerifiedUser() && isValidId(newsId) && isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isBootstrappedAdmin();
+      allow create: if isVerifiedUser() && isValidId(announcementId) && isValidAnnouncement(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(announcementId) && isValidAnnouncement(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['judul', 'tanggal', 'prioritas', 'nomorSurat', 'ringkasan', 'lampiranUrl', 'lampiranLabel', 'order', 'visibility', 'updatedAt', 'updatedBy']);
+      allow delete: if isVerifiedUser() && isValidId(announcementId) && isAdmin();
+    }
+
+    match /agenda/{agendaId} {
+      allow get: if isValidId(agendaId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isBootstrappedAdmin();
+      allow create: if isVerifiedUser() && isValidId(agendaId) && isValidAgendaItem(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(agendaId) && isValidAgendaItem(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['tanggal', 'bulan', 'namaKegiatan', 'waktu', 'tempat', 'keterangan', 'order', 'visibility', 'updatedAt', 'updatedBy']);
+      allow delete: if isVerifiedUser() && isValidId(agendaId) && isAdmin();
+    }
+  }
+}

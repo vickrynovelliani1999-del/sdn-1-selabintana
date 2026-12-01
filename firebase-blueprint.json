@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized school administrator permitted to manage website content.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "createdBy"]
+    },
+    "SchoolProfile": {
+      "title": "SchoolProfile",
+      "description": "Core school identity, hero banner text/image, principal welcome message, vision, mission, and contact information.",
+      "type": "object",
+      "properties": {
+        "nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "npsn": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "lokasiKicker": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "judulHero": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "deskripsiHero": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "fotoSekolah": { "type": "string", "maxLength": 1000 },
+        "keteranganFotoSekolah": { "type": "string", "maxLength": 250 },
+        "tahunPelajaranHero": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "alamatSingkat": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "alamatLengkap": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "jamLayananSingkat": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "jamLayananLengkap": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "whatsappTampil": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "whatsappInternasional": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "email": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "kepsekNama": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "kepsekJabatan": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "kepsekFoto": { "type": "string", "maxLength": 1000 },
+        "kepsekKutipan": { "type": "string", "maxLength": 600 },
+        "kepsekSambutan": { "type": "array" },
+        "visi": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "misi": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "nama",
+        "npsn",
+        "lokasiKicker",
+        "judulHero",
+        "deskripsiHero",
+        "fotoSekolah",
+        "keteranganFotoSekolah",
+        "tahunPelajaranHero",
+        "alamatSingkat",
+        "alamatLengkap",
+        "jamLayananSingkat",
+        "jamLayananLengkap",
+        "whatsappTampil",
+        "whatsappInternasional",
+        "email",
+        "kepsekNama",
+        "kepsekJabatan",
+        "kepsekFoto",
+        "kepsekKutipan",
+        "kepsekSambutan",
+        "visi",
+        "misi",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "SchoolStat": {
+      "title": "SchoolStat",
+      "description": "Hero statistics strip item.",
+      "type": "object",
+      "properties": {
+        "angka": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "keterangan": { "type": "string", "maxLength": 300 },
+        "order": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public", "draft"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["angka", "label", "keterangan", "order", "visibility", "updatedAt", "updatedBy"]
+    },
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Teacher or administrative staff member profile.",
+      "type": "object",
+      "properties": {
+        "nama": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "jabatan": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "kategori": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "pendidikan": { "type": "string", "maxLength": 100 },
+        "bio": { "type": "string", "maxLength": 600 },
+        "foto": { "type": "string", "maxLength": 1000 },
+        "order": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public", "draft"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["nama", "jabatan", "kategori", "pendidikan", "bio", "foto", "order", "visibility", "updatedAt", "updatedBy"]
+    },
+    "SchoolShowcaseItem": {
+      "title": "SchoolShowcaseItem",
+      "description": "School facility or extracurricular activity item.",
+      "type": "object",
+      "properties": {
+        "jenis": { "type": "string", "enum": ["fasilitas", "ekskul"] },
+        "nama": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "deskripsi": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "ikon": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "order": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public", "draft"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["jenis", "nama", "deskripsi", "ikon", "order", "visibility", "updatedAt", "updatedBy"]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "Public school news article.",
+      "type": "object",
+      "properties": {
+        "judul": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "kategori": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "tanggal": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "penulis": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "gambar": { "type": "string", "maxLength": 1000 },
+        "ringkasan": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "konten": { "type": "array" },
+        "order": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public", "draft"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["judul", "kategori", "tanggal", "penulis", "gambar", "ringkasan", "konten", "order", "visibility", "updatedAt", "updatedBy"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official school announcement with priority and optional attachment.",
+      "type": "object",
+      "properties": {
+        "judul": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "tanggal": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "prioritas": { "type": "string", "enum": ["Penting", "Biasa"] },
+        "nomorSurat": { "type": "string", "maxLength": 100 },
+        "ringkasan": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "lampiranUrl": { "type": "string", "maxLength": 1000 },
+        "lampiranLabel": { "type": "string", "maxLength": 150 },
+        "order": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public", "draft"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["judul", "tanggal", "prioritas", "nomorSurat", "ringkasan", "lampiranUrl", "lampiranLabel", "order", "visibility", "updatedAt", "updatedBy"]
+    },
+    "AgendaItem": {
+      "title": "AgendaItem",
+      "description": "Upcoming school calendar event.",
+      "type": "object",
+      "properties": {
+        "tanggal": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "bulan": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "namaKegiatan": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "waktu": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "tempat": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "keterangan": { "type": "string", "maxLength": 600 },
+        "order": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public", "draft"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["tanggal", "bulan", "namaKegiatan", "waktu", "tempat", "keterangan", "order", "visibility", "updatedAt", "updatedBy"]
+    },
+    "SpmbConfig": {
+      "title": "SpmbConfig",
+      "description": "SPMB / PPDB admission status, schedule waves, and document requirements.",
+      "type": "object",
+      "properties": {
+        "tahunAjaran": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["Buka", "Tutup"] },
+        "ringkasan": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "googleFormUrl": { "type": "string", "maxLength": 1000 },
+        "gelombang": { "type": "array" },
+        "syaratBerkas": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["tahunAjaran", "status", "ringkasan", "googleFormUrl", "gelombang", "syaratBerkas", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts managed by the bootstrapped super-admin."
+    },
+    "/school_profile/{profileId}": {
+      "schema": { "$ref": "#/entities/SchoolProfile" },
+      "description": "Public school identity, hero banner, principal welcome, vision/mission, and contact info."
+    },
+    "/school_stats/{statId}": {
+      "schema": { "$ref": "#/entities/SchoolStat" },
+      "description": "Hero statistics strip entries."
+    },
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/TeacherProfile" },
+      "description": "Teachers and school staff profiles."
+    },
+    "/showcase_items/{itemId}": {
+      "schema": { "$ref": "#/entities/SchoolShowcaseItem" },
+      "description": "School facilities and extracurriculars."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "School news articles."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Official school announcements."
+    },
+    "/agenda/{agendaId}": {
+      "schema": { "$ref": "#/entities/AgendaItem" },
+      "description": "School calendar events."
+    },
+    "/spmb_config/{configId}": {
+      "schema": { "$ref": "#/entities/SpmbConfig" },
+      "description": "SPMB / PPDB admission settings, waves, and requirements."
+    }
+  }
+}

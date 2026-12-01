@@ -1,16 +1,15 @@
 /**
- * Google Apps Script (Code.gs) — API JSON 4 Tab Google Sheets
- * Membaca tab: Berita, Pengumuman, Agenda, dan SPMB
+ * Google Apps Script (Code.gs) — API JSON Google Sheets SDN 1 Selabintana
+ * Membaca tab: Profil, Guru, Berita, Pengumuman, Agenda, dan SPMB
  *
- * Cara memasang:
+ * Cara memasang / memperbarui:
  * 1. Buka Google Sheets Anda.
  * 2. Klik menu: Ekstensi (Extensions) -> Apps Script.
- * 3. Hapus kode bawaan di file Code.gs, lalu tempel seluruh kode ini.
+ * 3. Hapus kode lama di file Code.gs, lalu tempel seluruh kode ini.
  * 4. Klik Simpan (Ctrl+S).
- * 5. Klik Terapkan (Deploy) -> Deployment baru (New deployment) -> Aplikasi web (Web app).
- *    - Jalankan sebagai (Execute as): Saya (Me)
- *    - Yang memiliki akses (Who has access): Siapa saja (Anyone)
- * 6. Salin URL Web App yang muncul dan tempel ke variabel GOOGLE_SHEETS_API_URL di index.html.
+ * 5. Klik Terapkan (Deploy) -> Kelola deployment (Manage deployments) ->
+ *    klik ikon pensil (Edit) -> pilih Versi: "Versi baru (New version)" -> Terapkan (Deploy).
+ *    (Jika belum pernah deploy: Deploy -> New deployment -> Web app -> Execute as: Me -> Who has access: Anyone).
  */
 
 function doGet(e) {
@@ -18,10 +17,12 @@ function doGet(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
     var data = {
+      profil: getKeyValueData_(ss, 'Profil'),
+      guru: getSheetData_(ss, 'Guru'),
       berita: getSheetData_(ss, 'Berita'),
       pengumuman: getSheetData_(ss, 'Pengumuman'),
       agenda: getSheetData_(ss, 'Agenda'),
-      spmb: getSpmbData_(ss, 'SPMB')
+      spmb: getKeyValueData_(ss, 'SPMB')
     };
 
     return ContentService
@@ -89,10 +90,9 @@ function getSheetData_(ss, sheetName) {
 }
 
 /**
- * Membaca tab SPMB.
- * Mendukung format pasangan key | value atau format tabel biasa.
+ * Membaca tab berformat pasangan kolom key | value (digunakan untuk tab Profil dan SPMB).
  */
-function getSpmbData_(ss, sheetName) {
+function getKeyValueData_(ss, sheetName) {
   var rows = getSheetData_(ss, sheetName);
   if (rows.length === 0) return {};
 
@@ -100,9 +100,9 @@ function getSpmbData_(ss, sheetName) {
     Object.prototype.hasOwnProperty.call(rows[0], 'key') &&
     Object.prototype.hasOwnProperty.call(rows[0], 'value')
   ) {
-    var spmbObj = {};
+    var obj = {};
     for (var i = 0; i < rows.length; i++) {
-      var k = rows[i].key;
+      var k = String(rows[i].key || '').trim().toLowerCase();
       var v = rows[i].value;
       if (!k) continue;
 
@@ -113,9 +113,9 @@ function getSpmbData_(ss, sheetName) {
           // Abaikan jika bukan format JSON
         }
       }
-      spmbObj[k] = v;
+      obj[k] = v;
     }
-    return spmbObj;
+    return obj;
   }
 
   return rows;
